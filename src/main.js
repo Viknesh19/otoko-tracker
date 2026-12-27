@@ -1,5 +1,5 @@
-import { searchAniList, fetchAniListDetails } from "./anilist.js";
-import { activeStatus, nextPart, withProgress } from "./progress.js";
+import { searchAniList, fetchAniListByIds, fetchAniListDetails } from "./anilist.js";
+import { activeStatus, isStale, nextPart, withProgress } from "./progress.js";
 import { readStore, writeStore } from "./storage.js";
 
 const app = document.getElementById("app");
@@ -37,6 +37,7 @@ const defaultState = {
 let state = normalizeState({ ...readStore("state", defaultState), searchStatus: "idle", searchError: null, detailStatus: {} });
 let bootstrappedSearch = false;
 let searchRequest = 0;
+let refreshing = false;
 let rendered = false;
 
 // Most recently touched first, fixed for this page view so cards do not jump while progress is edited.
@@ -270,6 +271,37 @@ async function loadDetails(id) {
   } catch (error) {
     setState({ detailStatus: { ...state.detailStatus, [id]: "error" } });
     throw error;
+  }
+}
+
+// Updates airing dates and episode counts of saved titles. Offline, the saved data simply stays.
+async function refreshStaleTitles() {
+  if (refreshing || !state.user || !["home", "library", "details"].includes(page)) return;
+  const ids = new Set(Object.keys(state.library));
+  if (page === "details" && state.selectedId && getMeta(state.selectedId)) ids.add(state.selectedId);
+  const saved = (id) => [state.library[id]?.meta, state.detailCache[id] ?? (state.library[id] ? null : getMeta(id))];
+  const stale = [...ids].filter((id) => saved(id).some((meta) => meta && isStale(meta)));
+
+  refreshing = true;
+  try {
+    for (let start = 0; start < stale.length; start += 50) {
+      const batch = stale.slice(start, start + 50);
+      const fresh = new Map((await fetchAniListByIds(batch)).map((meta) => [meta.id, meta]));
+      const library = { ...state.library };
+      const detailCache = { ...state.detailCache };
+      batch.forEach((id) => {
+        // Titles AniList no longer lists keep their saved data and are asked for again tomorrow at the earliest.
+        const known = fresh.get(id) ?? { ...getMeta(id), fetchedAt: Date.now() };
+        if (library[id]) library[id] = { ...library[id], meta: known };
+        if (detailCache[id] || !library[id]) detailCache[id] = known;
+      });
+      // Redrawing would interrupt someone using a slider or field. The new data shows on the next redraw.
+      setState({ library, detailCache }, { render: !app.querySelector("input:focus, select:focus") });
+    }
+  } catch (error) {
+    console.warn("Could not refresh saved titles", error);
+  } finally {
+    refreshing = false;
   }
 }
 
@@ -852,8 +884,8 @@ function renderSettings() {
       <section class="setting">
         <h2>Privacy and data</h2>
         <div class="form">
-          <p>Your profile, library, and progress are kept in browser storage and never uploaded.</p>
-          <p>AniList receives your search terms and the ID of any title you open. Covers load from AniList, and the typeface loads from Google Fonts.</p>
+          <p>Your profile and progress are kept in browser storage and never uploaded.</p>
+          <p>AniList receives your search terms, the ID of any title you open, and the IDs of saved titles when their airing dates need refreshing. Covers load from AniList, and the typeface loads from Google Fonts.</p>
           <p>Clearing local data removes your profile, preferences, cache, and every library entry.</p>
           <div class="actions">
             <button class="button danger" id="reset-app">Clear local data</button>
@@ -1023,3 +1055,8 @@ render();
 if (page === "search" && !state.searchResults.length) {
   performSearch(state.search);
 }
+
+refreshStaleTitles();
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refreshStaleTitles();
+});

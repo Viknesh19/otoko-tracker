@@ -36,6 +36,16 @@ export function withProgress(entry, meta, value) {
   return { progress, status: entry.status };
 }
 
+const DAY = 24 * 60 * 60 * 1000;
+
+// Saved AniList data goes stale once its next episode has aired, or after a day while a title can still change.
+export function isStale(meta, now = Date.now()) {
+  if (!meta.fetchedAt) return true;
+  if (meta.status === "FINISHED" || meta.status === "CANCELLED") return false;
+  if (meta.nextReleaseAt > meta.fetchedAt && meta.nextReleaseAt <= now) return true;
+  return now - meta.fetchedAt > DAY;
+}
+
 export function activeStatus(meta) {
   return meta.format === "anime" ? "watching" : "reading";
 }

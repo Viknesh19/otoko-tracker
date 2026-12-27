@@ -42,6 +42,11 @@ const DETAILS_QUERY = `
   }
 `;
 
+const REFRESH_QUERY = DETAILS_QUERY
+  .replace("query Details($id: Int)", "query Refresh($ids: [Int])")
+  .replace("Media(id: $id)", "Page(perPage: 50) { media(id_in: $ids)")
+  .replace(/\}\s*$/, "} }");
+
 async function postGraphQL(query, variables) {
   const response = await fetch(API_URL, {
     method: "POST",
@@ -100,6 +105,7 @@ function normalizeMedia(media) {
     nextReleaseAt: media.nextAiringEpisode?.airingAt
       ? media.nextAiringEpisode.airingAt * 1000
       : null,
+    fetchedAt: Date.now(),
   };
 }
 
@@ -137,4 +143,10 @@ export async function searchAniList(filters) {
 export async function fetchAniListDetails(id) {
   const data = await postGraphQL(DETAILS_QUERY, { id: Number(id) });
   return normalizeMedia(data?.Media);
+}
+
+// AniList returns at most 50 titles per request.
+export async function fetchAniListByIds(ids) {
+  const data = await postGraphQL(REFRESH_QUERY, { ids: ids.slice(0, 50).map(Number) });
+  return (data?.Page?.media ?? []).map(normalizeMedia);
 }

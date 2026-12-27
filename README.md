@@ -41,7 +41,7 @@ python -m http.server 4173
 
 ## Data and privacy
 
-All profile, library, theme, filter, cache, and progress data is stored in browser localStorage under the `otoko-tracker:state` key. Search terms are sent to AniList only when fetching catalog results.
+All profile, library, theme, filter, cache, and progress data is stored in browser localStorage under the `otoko-tracker:state` key. AniList receives search terms, the ID of a title you open, and the IDs of saved titles when their data is refreshed. A saved title is refreshed when its next episode has aired, or once a day while it is unfinished.
 
 ## Manual checks
 

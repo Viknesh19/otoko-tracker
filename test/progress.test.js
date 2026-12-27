@@ -1,7 +1,7 @@
 // Run with: node --test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nextPart, withProgress } from "../src/progress.js";
+import { isStale, nextPart, withProgress } from "../src/progress.js";
 
 const finished = { format: "anime", category: "anime", status: "FINISHED", totalParts: 28 };
 const airing = {
@@ -33,4 +33,16 @@ test("the last episode completes a title, stepping back reopens it", () => {
   assert.equal(withProgress({ progress: 27, status: "watching" }, finished, 28).status, "complete");
   assert.equal(withProgress({ progress: 28, status: "complete" }, finished, 20).status, "watching");
   assert.equal(withProgress({ progress: 1, status: "watching" }, finished, "nonsense").progress, 0);
+});
+
+test("saved title data goes stale only when it can have changed", () => {
+  const hour = 3600000;
+  const fetchedAt = 1000 * hour;
+  const stale = (meta, hoursLater) => isStale({ status: "RELEASING", fetchedAt, ...meta }, fetchedAt + hoursLater * hour);
+  assert.equal(stale({ nextReleaseAt: fetchedAt + 2 * hour }, 1), false, "episode still to come");
+  assert.equal(stale({ nextReleaseAt: fetchedAt + 2 * hour }, 3), true, "episode has aired");
+  assert.equal(stale({ nextReleaseAt: null }, 23), false);
+  assert.equal(stale({ nextReleaseAt: null }, 25), true, "a day old");
+  assert.equal(stale({ status: "FINISHED" }, 9999), false, "finished titles do not change");
+  assert.equal(stale({ status: "FINISHED", fetchedAt: undefined }, 0), true, "saved before timestamps existed");
 });
