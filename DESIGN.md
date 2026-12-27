@@ -1,43 +1,53 @@
 # Design System: Otoko Tracker
 
-## 1. Visual Theme & Atmosphere
+## 1. Idea
 
-A premium dark media-library interface with restrained cinematic depth, compact app density, and subtle spatial motion. The mood is quiet and technical, like a private screening room crossed with a precise tracking console.
+The next thing to watch stands in a dark room and lights it. Covers are the only colour source, the interface around them stays neutral, and one number says where you are.
 
-## 2. Color Palette & Roles
+## 2. Colour: 60 / 30 / 10
 
-- **Ink Canvas** (#070A0F): Primary dark background.
-- **Graphite Surface** (#101720): Main panels and cards.
-- **Raised Slate** (#17212D): Inputs, filters, and secondary controls.
-- **Mist Text** (#EEF4FA): Primary readable text.
-- **Steel Text** (#9BACBD): Secondary descriptions and metadata.
-- **Line Work** (rgba(156, 178, 204, 0.18)): Borders and separators.
-- **Signal Cyan** (#5DD4C6): Single accent for CTAs, progress, focus, and active states.
-- **Amber Note** (#F2B56B): Sparse status highlights for release metadata only.
+| Share | Token | Dark | Light |
+| --- | --- | --- | --- |
+| 60% | `--base` | Zero Black `#050505` | Porcelain `#F8F7F4` |
+| 30% | `--raised` | Graphite `#1F2329` | White `#FFFFFF` |
+| 10% | `--accent` | Lime `#B6FF2E` | Signal Blue `#0057FF` |
 
-## 3. Typography Rules
+- `--text`, plus steps mixed from it (`--text-soft`, `--line`, `--glass`), cover every other neutral. Do not add a grey by hand.
+- Accent is for the primary action, progress, focus, and the active state only.
+- `--danger` is reserved for errors and destructive actions. It never doubles as an accent.
 
-- **Display:** Manrope, system sans. Controlled clamp scale, firm weight, no oversized hero type inside app panels.
-- **Body:** Manrope, system sans. 1rem minimum, 1.6 line-height, 65ch maximum for long descriptions.
-- **Mono:** JetBrains Mono or ui-monospace for counters, compact metadata, and small system labels.
-- **Banned:** Emoji icons, repeated uppercase section kickers, gradient text, and generic Inter-only styling.
+## 3. Type: four sizes
 
-## 4. Component Stylings
+Archivo, one variable family. Hierarchy comes from size and width, not from more sizes.
 
-- **Buttons:** 12px radius, tactile press feedback, one primary accent fill, quiet secondary surfaces.
-- **Cards:** Used for individual media entries and settings groups only. No nested card stacks.
-- **Inputs:** Visible labels where forms collect identity data, high-contrast placeholders, accent focus rings.
-- **Badges:** Compact metadata chips with text labels, no emoji.
-- **Empty States:** Action-oriented with one primary next step.
+- `--type-number`: the one number on the page.
+- `--type-title`: page and section titles, search input.
+- `--type-body`: everything else.
+- `--type-note`: metadata.
 
-## 5. Layout Principles
+## 4. Space
 
-Use a max-width app shell, responsive grid tracks, sticky desktop header, single-column mobile collapse, and stable dimensions for cover art, nav buttons, and controls. Avoid layout shifts when hover states, progress labels, or status text changes.
+8 point grid through `--s1` (8px) to `--s12` (96px). Controls are 48px tall. Radii are 16px for covers and inputs, 24px for containers and pills.
 
-## 6. Motion & Interaction
+## 5. Hierarchy
 
-Motion uses CSS transforms and opacity only. Page entrance and card reveals are short and staggered. Hover tilt is limited to pointer devices. All animations respect `prefers-reduced-motion` and keep content visible by default.
+Each page leads with one thing: next episode on Home and Details, title count on Library, the search field on Discover, stored size on Settings.
 
-## 7. Anti-Patterns
+## 6. The stage (`src/stage.js`)
 
-No emojis, no pure black, no purple-blue neon theme, no three-column template rows for every section, no gradient text, no `transition: all`, no decorative scroll cues, no hidden content dependent on animation, and no additional dependencies without a clear product reason.
+- Full bleed behind the hero, subject to the right of the text, or above it on a phone.
+- The queue is real data: active titles, most recently updated first. Ink posters appear only when there is no library.
+- Cover light, floor spill, and reflection are all sampled from the cover itself.
+- It pauses off screen, draws still frames with reduced motion, and falls back to a flat cover without WebGL.
+
+## 7. Glass
+
+Only for things floating over the stage: navigation and the hero side panel. Cards on ordinary pages are solid.
+
+## 8. Motion
+
+Transforms and opacity only. Entrances run once per page load, never on a progress change. Marking an episode advances the number and pulses the cover light.
+
+## 9. Avoid
+
+Emoji, gradient text, a second accent, labels in small capitals above headings, glass on glass, content that depends on animation.
